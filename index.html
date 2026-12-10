@@ -30,10 +30,13 @@ const DEF=[
 {n:'Superiores — potência',x:[X('Flexão com palmas',3,'6-8',90,'Empurre explosivo, mãos saem do chão, absorva a aterrissagem com cotovelos flexionados.'),X('Handstand push-up (parede)',3,'5-8',90,'Core firme, desça controlando a cabeça entre as mãos, suba forte.'),X('Arremesso de medicine ball',3,'6',75,'Use o corpo todo: quadril, tronco e braços em sequência.'),X('Burpees explosivos',4,'8',75,'Salto vertical no final, ritmo forte.'),X('Puxada explosiva',3,'6',90,'Puxe rápido, volte controlado.'),X('Elevação de pernas na barra',3,'10',60,'Sem balanço, suba as pernas com o abdômen.')]},
 {n:'Dia livre',x:[]}];
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(x){return d}};
-let P=ld('plan',null)||JSON.parse(JSON.stringify(DEF)),L=ld('log',{}),tab='hoje',day=new Date().getDay(),cur=null,ev='',T=null,SE=ld('ses',null),HS=ld('hist',[]),DN2=ld('done',{}),SW={acc:0,st:0,run:false},WK=ld('wk',{});
+const U=ld('ui',{}),UR=U.ts&&(ld('ses',null)||Date.now()-U.ts<6*36e5);
+let P=ld('plan',null)||JSON.parse(JSON.stringify(DEF)),L=ld('log',{}),tab=UR&&U.tab||'hoje',day=UR&&U.day!=null?U.day:new Date().getDay(),cur=UR&&U.cur!=null?U.cur:null,ev='',T=null,SE=ld('ses',null),HS=ld('hist',[]),DN2=ld('done',{}),SW=UR&&U.SW||{acc:0,st:0,run:false},WK=ld('wk',{});
+if(cur!=null&&!(P[day]&&P[day].x[cur]))cur=null;
 const sv=()=>{try{localStorage.setItem('plan',JSON.stringify(P));localStorage.setItem('log',JSON.stringify(L));localStorage.setItem('ses',JSON.stringify(SE));localStorage.setItem('hist',JSON.stringify(HS));localStorage.setItem('done',JSON.stringify(DN2));localStorage.setItem('wk',JSON.stringify(WK))}catch(x){}};
-let DT='';const td=()=>DT||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const go=t=>{tab=t;cur=null;R()};
+let DT=UR&&U.DT||'';
+const svu=()=>{try{localStorage.setItem('ui',JSON.stringify({ts:Date.now(),tab,day,cur,DT,SW,T:T?{end:T.end,p:T.p||0}:null}))}catch(x){}};const td=()=>DT||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const go=t=>{tab=t;R()};
 const chips=()=>'<div class="chips">'+DN.map((d,i)=>`<b class="${i==day?'on':''}" onclick="day=${i};cur=null;R()">${d.slice(0,3)}</b>`).join('')+'</div>';
 const el=()=>SE?SE.acc+(SE.run?Date.now()-SE.st:0):0,swe=()=>SW.acc+(SW.run?Date.now()-SW.st:0),isd=n=>(DN2[td()]||[]).includes(n);
 const fm=ms=>{const s=Math.floor(ms/1e3),h=Math.floor(s/3600);return(h?h+':':'')+String(Math.floor(s%3600/60)).padStart(h?2:1,'0')+':'+String(s%60).padStart(2,'0')};
@@ -41,13 +44,13 @@ function sb(w){if(!SE)return w?'':'<button class="btn" onclick="ss()">▶ Inicia
 function ss(){SE={acc:0,st:Date.now(),run:true};sv();try{navigator.wakeLock.request('screen')}catch(x){}R()}
 function sp(){if(SE.run){SE.acc+=Date.now()-SE.st;SE.run=false}else{SE.st=Date.now();SE.run=true}sv();R()}
 function sf(){if(!confirm('Finalizar o treino?'))return;const m=el();HS.push({d:td(),day:P[day].n,sec:Math.round(m/1e3)});WK[td()]={n:P[day].n,w:day};SE=null;sv();sk();alert('Treino finalizado: '+fm(m));cur=null;R()}
-function op(i){cur=i;SW={acc:0,st:0,run:false};R()}
+function op(i){const n=P[day].x[i].n;if(SW.k!==n)SW={acc:0,st:0,run:false,k:n};cur=i;R()}
 function sw1(){if(SW.run){SW.acc+=Date.now()-SW.st;SW.run=false}else{SW.st=Date.now();SW.run=true}R()}
-function sw0(){SW={acc:0,st:0,run:false};R()}
+function sw0(){SW={acc:0,st:0,run:false,k:SW.k};R()}
 function swu(){$('#rp').value=Math.round(swe()/1e3)}
 function cd(){const x=P[day].x[cur],a=(DN2[td()]=DN2[td()]||[]),i=a.indexOf(x.n);if(i<0){a.push(x.n);WK[td()]={n:P[day].n,w:day};sk();cur=null}else a.splice(i,1);sv();R()}
-function tp(){if(!T)return;if(T.p){T.end=Date.now()+T.p;T.p=0;T.i=setInterval(tick,250)}else{T.p=T.end-Date.now();clearInterval(T.i)}tick()}
-function ta(){if(!T)return;if(T.p)T.p+=15e3;else T.end+=15e3;tick()}
+function tp(){if(!T)return;if(T.p){T.end=Date.now()+T.p;T.p=0;T.i=setInterval(tick,250)}else{T.p=T.end-Date.now();clearInterval(T.i)}tick();svu()}
+function ta(){if(!T)return;if(T.p)T.p+=15e3;else T.end+=15e3;tick();svu()}
 function HI(){const ds=new Set([...Object.keys(WK),...Object.keys(DN2),...HS.map(a=>a.d),...Object.values(L).flatMap(h=>h.map(a=>a.d))]),a=[...ds].filter(Boolean).sort().reverse();if(!a.length)return'<h1>Histórico</h1><p class="m">Nada registrado ainda.</p>';
 return'<h1>Histórico</h1>'+a.map(d=>{const ss=HS.filter(z=>z.d==d),w=WK[d]?WK[d].n:(ss[0]?ss[0].day:'Treino'),ks=Object.keys(L).filter(k=>L[k].some(z=>z.d==d)),dn=(DN2[d]||[]).filter(k=>!ks.includes(k));
 return`<div class="card"><b>${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}</b> · ${e(w)}${ss.length?'<br><span class="m">⏱ '+ss.map(z=>fm(z.sec*1e3)).join(' + ')+'</span>':''}<div class="m" style="margin-top:6px">${ks.map(k=>{const t=L[k].find(z=>z.d==d).s,m=Math.max(...t.map(q=>q[0]));return e(k)+': '+t.length+' séries'+(m?' · até '+m+' kg':'')+((DN2[d]||[]).includes(k)?' ✔':'')}).concat(dn.map(k=>e(k)+' ✔')).join('<br>')}</div></div>`}).join('')}
@@ -59,9 +62,9 @@ ${(t?t.s:[]).map((s,i)=>`<div class="card row" style="align-items:center"><span>
 <div class="card" style="text-align:center"><div id="sw" style="font-size:44px;font-variant-numeric:tabular-nums">${fm(swe())}</div><button class="sm" onclick="sw1()">${SW.run?'⏸ Pausar':'▶ Iniciar'}</button><button class="sm" onclick="sw0()">Zerar</button><button class="sm" onclick="swu()">Usar nos segundos</button></div><button class="btn" onclick="ad()">✔ Concluir série e descansar</button><button class="btn s" onclick="cd()">${isd(x.n)?'↩ Reabrir exercício':'✅ Concluir exercício'}</button><a class="m" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.n+' como fazer')}" style="display:block;margin-top:12px">▶ Ver vídeo (precisa de internet)</a>`}
 function ad(){const x=P[day].x[cur];let h=(L[x.n]=L[x.n]||[]);let t=h.find(a=>a.d==td());if(!t){t={d:td(),s:[]};h.push(t)}t.s.push([+$('#kg').value||0,+$('#rp').value||0]);WK[td()]={n:P[day].n,w:day};sv();if(x.d)tm(x.d);R()}
 function dl(i){const x=P[day].x[cur],h=L[x.n],t=h.find(a=>a.d==td());t.s.splice(i,1);if(!t.s.length)h.splice(h.indexOf(t),1);sv();R()}
-function tm(s){clearInterval(T&&T.i);T={end:Date.now()+s*1e3};T.i=setInterval(tick,250);tick();try{navigator.wakeLock.request('screen')}catch(x){}}
+function tm(s){clearInterval(T&&T.i);T={end:Date.now()+s*1e3};T.i=setInterval(tick,250);tick();svu();try{navigator.wakeLock.request('screen')}catch(x){}}
 function tick(){if(!T)return;const r=Math.ceil((T.p||T.end-Date.now())/1e3);$('#tp').textContent=T.p?'▶':'⏸';if(r<=0){beep();sk();return}$('#tm').style.display='flex';$('#tt').textContent=Math.floor(r/60)+':'+String(r%60).padStart(2,'0')}
-function sk(){if(T)clearInterval(T.i);T=null;$('#tm').style.display='none'}
+function sk(){if(T)clearInterval(T.i);T=null;$('#tm').style.display='none';svu()}
 function beep(){try{navigator.vibrate([250,100,250,100,250])}catch(x){}try{const a=new AudioContext();[0,.3,.6].forEach(d=>{const o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start(a.currentTime+d);o.stop(a.currentTime+d+.15)})}catch(x){}}
 function PL(){const D=P[day];return chips()+`<input value="${e(D.n)}" onchange="P[day].n=this.value;sv()">`+D.x.map((x,i)=>`<div class="card"><input value="${e(x.n)}" onchange="ed(${i},'n',this.value)" placeholder="Exercício"><div class="row"><input type="number" value="${x.s}" onchange="ed(${i},'s',+this.value)" placeholder="Séries"><input value="${e(x.r)}" onchange="ed(${i},'r',this.value)" placeholder="Reps"><input type="number" value="${x.d}" onchange="ed(${i},'d',+this.value)" placeholder="Desc. s"></div><textarea rows="2" onchange="ed(${i},'c',this.value)" placeholder="Dicas de execução">${e(x.c)}</textarea><button class="sm" onclick="mv(${i},-1)">↑</button><button class="sm" onclick="mv(${i},1)">↓</button><button class="sm" onclick="rm(${i})">Remover</button></div>`).join('')+`<button class="btn s" onclick="P[day].x.push(X('Novo exercício',3,'8',90,''));sv();R()">+ Exercício</button><button class="btn r" onclick="if(confirm('Restaurar o plano padrão? O histórico fica.')){P=JSON.parse(JSON.stringify(DEF));sv();R()}">Restaurar plano padrão</button>`}
 const ed=(i,k,v)=>{P[day].x[i][k]=v;sv()},rm=i=>{if(confirm('Remover?')){P[day].x.splice(i,1);sv();R()}},mv=(i,d)=>{const a=P[day].x,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];sv();R()};
@@ -71,7 +74,12 @@ return`<h1>Evolução</h1><select onchange="ev=this.value;R()">${ks.map(k=>`<opt
 function BK(){return`<h1>Backup</h1><p class="m">Seus dados ficam só neste aparelho. Exporte de vez em quando para guardar uma cópia.</p><button class="btn" onclick="ex()">Exportar dados</button><label class="btn s" style="display:block;text-align:center">Importar backup<input type="file" accept=".json" hidden onchange="im(this.files[0])"></label><button class="btn r" onclick="if(confirm('Apagar TODO o histórico?')){L={};HS=[];DN2={};WK={};sv();R()}">Apagar histórico</button>`}
 function ex(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({P,L,HS,DN2,WK})],{type:'application/json'}));a.download='treino-backup-'+td()+'.json';a.click()}
 function im(f){if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(d.P&&d.L){P=d.P;L=d.L;HS=d.HS||[];DN2=d.DN2||{};WK=d.WK||{};sv();alert('Importado!');R()}else alert('Arquivo inválido')}catch(x){alert('Arquivo inválido')}})}
-function R(){$('#v').innerHTML=tab=='hoje'?(cur!=null?W():H()):tab=='plano'?PL():tab=='hi'?HI():tab=='evo'?EV():BK();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
+function R(){$('#v').innerHTML=tab=='hoje'?(cur!=null?W():H()):tab=='plano'?PL():tab=='hi'?HI():tab=='evo'?EV():BK();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));svu()}
 setInterval(()=>{const a=$('#se');if(a)a.textContent=fm(el());const w=$('#sw');if(w&&SW.run)w.textContent=fm(swe())},500);
-R();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+R();
+if(UR&&U.T&&(U.T.p||U.T.end>Date.now())){T={end:U.T.end,p:U.T.p};if(!T.p)T.i=setInterval(tick,250);tick()}
+let WL=null;const wl=()=>{try{navigator.wakeLock.request('screen').then(l=>WL=l).catch(()=>{})}catch(x){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){svu();sv()}else{if((SE&&SE.run)||T)wl();tick();R()}});
+addEventListener('pagehide',()=>{svu();sv()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
