@@ -32,10 +32,11 @@ const DEF=[
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(x){return d}};
 const U=ld('ui',{}),UR=U.ts&&(ld('ses',null)||Date.now()-U.ts<6*36e5);
 let P=ld('plan',null)||JSON.parse(JSON.stringify(DEF)),L=ld('log',{}),tab=UR&&U.tab||'hoje',day=UR&&U.day!=null?U.day:new Date().getDay(),cur=UR&&U.cur!=null?U.cur:null,ev='',T=null,SE=ld('ses',null),HS=ld('hist',[]),DN2=ld('done',{}),SW=UR&&U.SW||{acc:0,st:0,run:false},WK=ld('wk',{});
+let DR=UR&&U.DR||{};const dk=n=>n+'|'+td(),dr=(k,v)=>{const o=DR[dk(P[day].x[cur].n)]=DR[dk(P[day].x[cur].n)]||{};o[k]=v;svu()};
 if(cur!=null&&!(P[day]&&P[day].x[cur]))cur=null;
 const sv=()=>{try{localStorage.setItem('plan',JSON.stringify(P));localStorage.setItem('log',JSON.stringify(L));localStorage.setItem('ses',JSON.stringify(SE));localStorage.setItem('hist',JSON.stringify(HS));localStorage.setItem('done',JSON.stringify(DN2));localStorage.setItem('wk',JSON.stringify(WK))}catch(x){}};
 let DT=UR&&U.DT||'';
-const svu=()=>{try{localStorage.setItem('ui',JSON.stringify({ts:Date.now(),tab,day,cur,DT,SW,T:T?{end:T.end,p:T.p||0}:null}))}catch(x){}};const td=()=>DT||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const svu=()=>{try{localStorage.setItem('ui',JSON.stringify({ts:Date.now(),tab,day,cur,DT,SW,DR,T:T?{end:T.end,p:T.p||0}:null}))}catch(x){}};const td=()=>DT||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const go=t=>{tab=t;R()};
 const chips=()=>'<div class="chips">'+DN.map((d,i)=>`<b class="${i==day?'on':''}" onclick="day=${i};cur=null;R()">${d.slice(0,3)}</b>`).join('')+'</div>';
 const el=()=>SE?SE.acc+(SE.run?Date.now()-SE.st:0):0,swe=()=>SW.acc+(SW.run?Date.now()-SW.st:0),isd=n=>(DN2[td()]||[]).includes(n);
@@ -47,7 +48,7 @@ function sf(){if(!confirm('Finalizar o treino?'))return;const m=el();HS.push({d:
 function op(i){const n=P[day].x[i].n;if(SW.k!==n)SW={acc:0,st:0,run:false,k:n};cur=i;R()}
 function sw1(){if(SW.run){SW.acc+=Date.now()-SW.st;SW.run=false}else{SW.st=Date.now();SW.run=true}R()}
 function sw0(){SW={acc:0,st:0,run:false,k:SW.k};R()}
-function swu(){$('#rp').value=Math.round(swe()/1e3)}
+function swu(){$('#rp').value=Math.round(swe()/1e3);dr('rp',$('#rp').value)}
 function cd(){const x=P[day].x[cur],a=(DN2[td()]=DN2[td()]||[]),i=a.indexOf(x.n);if(i<0){a.push(x.n);WK[td()]={n:P[day].n,w:day};sk();cur=null}else a.splice(i,1);sv();R()}
 function tp(){if(!T)return;if(T.p){T.end=Date.now()+T.p;T.p=0;T.i=setInterval(tick,250)}else{T.p=T.end-Date.now();clearInterval(T.i)}tick();svu()}
 function ta(){if(!T)return;if(T.p)T.p+=15e3;else T.end+=15e3;tick();svu()}
@@ -55,10 +56,10 @@ function HI(){const ds=new Set([...Object.keys(WK),...Object.keys(DN2),...HS.map
 return'<h1>Histórico</h1>'+a.map(d=>{const ss=HS.filter(z=>z.d==d),w=WK[d]?WK[d].n:(ss[0]?ss[0].day:'Treino'),ks=Object.keys(L).filter(k=>L[k].some(z=>z.d==d)),dn=(DN2[d]||[]).filter(k=>!ks.includes(k));
 return`<div class="card"><b>${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}</b> · ${e(w)}${ss.length?'<br><span class="m">⏱ '+ss.map(z=>fm(z.sec*1e3)).join(' + ')+'</span>':''}<div class="m" style="margin-top:6px">${ks.map(k=>{const t=L[k].find(z=>z.d==d).s,m=Math.max(...t.map(q=>q[0]));return e(k)+': '+t.length+' séries'+(m?' · até '+m+' kg':'')+((DN2[d]||[]).includes(k)?' ✔':'')}).concat(dn.map(k=>e(k)+' ✔')).join('<br>')}</div></div>`}).join('')}
 function H(){const D=P[day];return chips()+`<div class="m">Data do treino</div><input type="date" value="${td()}" onchange="DT=this.value;cur=null;R()">`+sb()+`<h1>${e(DN[day])} — ${e(D.n)}</h1><p class="m">${D.x.filter(x=>isd(x.n)).length}/${D.x.length} exercícios concluídos</p>`+(D.x.length?D.x.map((x,i)=>{const h=(L[x.n]||[]).find(h=>h.d==td());return`<div class="card"><button class="ex" onclick="op(${i})"><span>${e(x.n)}<br><span class="m">${x.s}× ${e(x.r)}${x.d?' · '+x.d+'s':''}</span></span>${isd(x.n)?'<span class="ok">✔ feito</span>':h?`<span class="m">${h.s.length} séries</span>`:'<span class="m">›</span>'}</button></div>`}).join(''):'<p class="m">Dia sem exercícios. Adicione na aba Plano.</p>')}
-function W(){const x=P[day].x[cur],H=L[x.n]||[],t=H.find(h=>h.d==td()),l=[...H].reverse().find(h=>h.d!=td()),ls=l?l.s[l.s.length-1]:null;
+function W(){const x=P[day].x[cur],H=L[x.n]||[],t=H.find(h=>h.d==td()),l=[...H].reverse().find(h=>h.d!=td()),ls=l?l.s[l.s.length-1]:null,ts=t&&t.s.length?t.s[t.s.length-1]:null,dv=DR[dk(x.n)]||{};
 return`<button class="sm" onclick="cur=null;R()">‹ Voltar</button>${sb(1)}<h1>${e(x.n)}</h1><div class="card"><div class="m">Meta: ${x.s}× ${e(x.r)} · descanso ${x.d}s</div><p>${e(x.c)}</p><div class="m">${l?'Última vez ('+l.d+'): '+l.s.map(s=>s[0]+'kg×'+s[1]).join(', '):'Sem histórico ainda'}</div></div>
 ${(t?t.s:[]).map((s,i)=>`<div class="card row" style="align-items:center"><span>Série ${i+1}: <b>${s[0]} kg × ${s[1]}</b></span><button class="sm" style="flex:0" onclick="dl(${i})">✕</button></div>`).join('')}
-<div class="row"><div><span class="m">Carga (kg)</span><input id="kg" type="number" inputmode="decimal" value="${ls?ls[0]:''}"></div><div><span class="m">Reps / segundos</span><input id="rp" type="number" inputmode="numeric" value="${ls?ls[1]:parseInt(x.r)||''}"></div></div>
+<div class="row"><div><span class="m">Carga (kg)</span><input id="kg" type="number" inputmode="decimal" value="${e(dv.kg??(ts?ts[0]:ls?ls[0]:''))}" oninput="dr('kg',this.value)"></div><div><span class="m">Reps / segundos</span><input id="rp" type="number" inputmode="numeric" value="${e(dv.rp??(ts?ts[1]:ls?ls[1]:parseInt(x.r)||''))}" oninput="dr('rp',this.value)"></div></div>
 <div class="card" style="text-align:center"><div id="sw" style="font-size:44px;font-variant-numeric:tabular-nums">${fm(swe())}</div><button class="sm" onclick="sw1()">${SW.run?'⏸ Pausar':'▶ Iniciar'}</button><button class="sm" onclick="sw0()">Zerar</button><button class="sm" onclick="swu()">Usar nos segundos</button></div><button class="btn" onclick="ad()">✔ Concluir série e descansar</button><button class="btn s" onclick="cd()">${isd(x.n)?'↩ Reabrir exercício':'✅ Concluir exercício'}</button><a class="m" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.n+' como fazer')}" style="display:block;margin-top:12px">▶ Ver vídeo (precisa de internet)</a>`}
 function ad(){const x=P[day].x[cur];let h=(L[x.n]=L[x.n]||[]);let t=h.find(a=>a.d==td());if(!t){t={d:td(),s:[]};h.push(t)}t.s.push([+$('#kg').value||0,+$('#rp').value||0]);WK[td()]={n:P[day].n,w:day};sv();if(x.d)tm(x.d);R()}
 function dl(i){const x=P[day].x[cur],h=L[x.n],t=h.find(a=>a.d==td());t.s.splice(i,1);if(!t.s.length)h.splice(h.indexOf(t),1);sv();R()}
@@ -79,7 +80,7 @@ setInterval(()=>{const a=$('#se');if(a)a.textContent=fm(el());const w=$('#sw');i
 R();
 if(UR&&U.T&&(U.T.p||U.T.end>Date.now())){T={end:U.T.end,p:U.T.p};if(!T.p)T.i=setInterval(tick,250);tick()}
 let WL=null;const wl=()=>{try{navigator.wakeLock.request('screen').then(l=>WL=l).catch(()=>{})}catch(x){}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){svu();sv()}else{if((SE&&SE.run)||T)wl();tick();R()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){svu();sv()}else{if((SE&&SE.run)||T)wl();tick()}});
 addEventListener('pagehide',()=>{svu();sv()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
